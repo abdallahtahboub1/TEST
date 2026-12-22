@@ -246,4 +246,90 @@
 
   <main class="container">
     <section class="qa-panel">
-      <h2>اطرح س
+      <h2>اطرح سؤالك</h2>
+      <textarea id="questionInput" placeholder="اكتب سؤالك هنا..."></textarea>
+      <button class="btn-main" onclick="sendQuestion()">إرسال السؤال</button>
+      <div id="notice" class="notice">تم إرسال سؤالك بنجاح! سيظهر هنا فور الإجابة عليه.</div>
+    </section>
+
+    <div class="qa-panel" style="background: transparent; box-shadow: none; padding: 0 0 10px;">
+      <h2 style="margin: 0;">الأسئلة المُجاب عنها</h2>
+    </div>
+
+    <section id="qaList" class="qa-grid"></section>
+  </main>
+
+  <footer>
+    <p>جميع الحقوق محفوظة © 2026</p>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'site_qa_data';
+
+    function getData() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function sendQuestion() {
+      const input = document.getElementById('questionInput');
+      const notice = document.getElementById('notice');
+      const text = input.value.trim();
+      if (!text) return alert('الرجاء كتابة السؤال أولاً');
+
+      const data = getData();
+      data.unshift({
+        id: Date.now(),
+        question: text,
+        answer: '',
+        audioAnswer: '',
+        createdAt: new Date().toLocaleString('ar-JO')
+      });
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      input.value = '';
+
+      notice.style.display = 'block';
+      setTimeout(() => { notice.style.display = 'none'; }, 3500);
+
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('qaList');
+      const answeredData = getData().filter(item =>
+        (item.answer && item.answer.trim() !== '') ||
+        (item.audioAnswer && item.audioAnswer.trim() !== '')
+      );
+
+      if (answeredData.length === 0) {
+        list.innerHTML = '<div class="empty">لا توجد أسئلة مُجاب عنها حالياً.</div>';
+        return;
+      }
+
+      list.innerHTML = answeredData.map(item => `
+        <article class="qa-card">
+          <div class="q-title">السؤال: ${escapeHtml(item.question)}</div>
+          ${item.answer && item.answer.trim() !== ''
+            ? `<div class="a-text"><strong>الجواب:</strong> ${escapeHtml(item.answer)}</div>`
+            : ''}
+          ${item.audioAnswer
+            ? `<div class="audio-wrap">
+                 <strong style="color:var(--green-dark);">الجواب الصوتي:</strong>
+                 <audio controls src="${item.audioAnswer}"></audio>
+               </div>`
+            : ''}
+        </article>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.addEventListener('storage', render);
+    render();
+  </script>
+</body>
+</html>

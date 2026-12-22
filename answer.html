@@ -12,6 +12,8 @@
       --bg-light: #E6F4EA;
       --text-secondary: #555555;
       --white: #FFFFFF;
+      --danger: #b91c1c;
+      --danger-dark: #7f1d1d;
     }
 
     * { box-sizing: border-box; }
@@ -73,6 +75,12 @@
       margin-bottom: 12px;
     }
 
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
     .btn-main {
       background-color: var(--green-main);
       color: var(--white);
@@ -87,6 +95,21 @@
     }
 
     .btn-main:hover { background-color: var(--green-dark); }
+
+    .btn-delete {
+      background-color: var(--danger);
+      color: var(--white);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-family: 'Traditional Arabic', Tahoma, sans-serif;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .btn-delete:hover { background-color: var(--danger-dark); }
 
     .empty {
       grid-column: 1 / -1;
@@ -151,6 +174,14 @@
       }
     }
 
+    function deleteQuestion(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا السؤال؟')) return;
+
+      const data = getData().filter(q => q.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      render();
+    }
+
     function render() {
       const list = document.getElementById('questionsList');
       const data = getData();
@@ -165,7 +196,10 @@
           <div class="meta">${escapeHtml(item.createdAt || '')}</div>
           <div class="q-title">${escapeHtml(item.question)}</div>
           <textarea id="ans-${item.id}" placeholder="اكتب الجواب هنا...">${escapeHtml(item.answer || '')}</textarea>
-          <button class="btn-main" onclick="saveAnswer(${item.id})">حفظ الجواب</button>
+          <div class="actions">
+            <button class="btn-main" onclick="saveAnswer(${item.id})">حفظ الجواب</button>
+            <button class="btn-delete" onclick="deleteQuestion(${item.id})">حذف السؤال</button>
+          </div>
         </article>
       `).join('');
     }

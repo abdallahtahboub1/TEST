@@ -181,6 +181,19 @@
       border-right: 4px solid var(--green-main);
     }
 
+    .audio-wrap {
+      margin-top: 12px;
+      background: #f9fefb;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #e2ece5;
+    }
+
+    .audio-wrap audio {
+      width: 100%;
+      margin-top: 6px;
+    }
+
     .empty {
       grid-column: 1 / -1;
       text-align: center;
@@ -233,78 +246,4 @@
 
   <main class="container">
     <section class="qa-panel">
-      <h2>اطرح سؤالك</h2>
-      <textarea id="questionInput" placeholder="اكتب سؤالك هنا..."></textarea>
-      <button class="btn-main" onclick="sendQuestion()">إرسال السؤال</button>
-      <div id="notice" class="notice">تم إرسال سؤالك بنجاح! سيظهر هنا فور الإجابة عليه.</div>
-    </section>
-
-    <div class="qa-panel" style="background: transparent; box-shadow: none; padding: 0 0 10px;">
-      <h2 style="margin: 0;">الأسئلة المُجاب عنها</h2>
-    </div>
-
-    <section id="qaList" class="qa-grid"></section>
-  </main>
-
-  <footer>
-    <p>جميع الحقوق محفوظة © 2025</p>
-  </footer>
-
-  <script>
-    const STORAGE_KEY = 'site_qa_data';
-
-    function getData() {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    }
-
-    function sendQuestion() {
-      const input = document.getElementById('questionInput');
-      const notice = document.getElementById('notice');
-      const text = input.value.trim();
-      if (!text) return alert('الرجاء كتابة السؤال أولاً');
-
-      const data = getData();
-      data.unshift({
-        id: Date.now(),
-        question: text,
-        answer: '',
-        createdAt: new Date().toLocaleString('ar-JO')
-      });
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      input.value = '';
-
-      notice.style.display = 'block';
-      setTimeout(() => { notice.style.display = 'none'; }, 3500);
-
-      render();
-    }
-
-    function render() {
-      const list = document.getElementById('qaList');
-      const answeredData = getData().filter(item => item.answer && item.answer.trim() !== '');
-
-      if (answeredData.length === 0) {
-        list.innerHTML = '<div class="empty">لا توجد أسئلة مُجاب عنها حالياً.</div>';
-        return;
-      }
-
-      list.innerHTML = answeredData.map(item => `
-        <article class="qa-card">
-          <div class="q-title">السؤال: ${escapeHtml(item.question)}</div>
-          <div class="a-text"><strong>الجواب:</strong> ${escapeHtml(item.answer)}</div>
-        </article>
-      `).join('');
-    }
-
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    window.addEventListener('storage', render);
-    render();
-  </script>
-</body>
-</html>
+      <h2>اطرح س

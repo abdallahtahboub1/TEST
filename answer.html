@@ -102,4 +102,262 @@
       border: none;
       padding: 7px 16px;
       border-radius: 25px;
-      font-family: 'Traditional Arabic', Tahoma
+      font-family: 'Traditional Arabic', Tahoma, sans-serif;
+      font-size: 1.05em;
+      cursor: pointer;
+    }
+
+    .btn-record.recording {
+      background-color: #dc2626;
+      animation: pulse 1.2s infinite;
+    }
+
+    .btn-clear-audio {
+      background-color: #6b7280;
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-family: 'Traditional Arabic', Tahoma, sans-serif;
+      font-size: 0.95em;
+      cursor: pointer;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-main {
+      background-color: var(--green-main);
+      color: var(--white);
+      border: none;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-family: 'Traditional Arabic', Tahoma, sans-serif;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .btn-main:hover { background-color: var(--green-dark); }
+
+    .btn-delete {
+      background-color: var(--danger);
+      color: var(--white);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-family: 'Traditional Arabic', Tahoma, sans-serif;
+      font-size: 1.1em;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .btn-delete:hover { background-color: var(--danger-dark); }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      background: var(--white);
+      padding: 28px;
+      border-radius: 16px;
+      font-size: 1.2em;
+    }
+
+    footer {
+      background-color: var(--white);
+      text-align: center;
+      padding: 25px;
+      font-size: 1em;
+      color: var(--text-secondary);
+      margin-top: 40px;
+      border-top: 1px solid rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 480px) {
+      header { padding: 45px 12px; }
+      header h1 { font-size: 1.4em; }
+      header h2 { font-size: 1.15em; }
+      .qa-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>ٱلْمَوْقِعُ ٱلرَّسْمِيُّ لِسَمَاحَةِ ٱلشَّيْخِ</h1>
+    <h2>لوحة الإجابة على الأسئلة الواردة</h2>
+  </header>
+
+  <main class="container">
+    <section id="questionsList" class="qa-grid"></section>
+  </main>
+
+  <footer>
+    <p>جميع الحقوق محفوظة © 2026</p>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'site_qa_data';
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingId = null;
+
+    function getData() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function setData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
+      } catch (e) {
+        alert('مساحة التخزين المحلي ممتلئة! جرّب تسجيلاً صوتياً أقصر أو احذف بعض الأسئلة القديمة.');
+        return false;
+      }
+    }
+
+    async function toggleRecord(id) {
+      const btn = document.getElementById(`rec-btn-${id}`);
+      const status = document.getElementById(`rec-status-${id}`);
+
+      // إيقاف التسجيل إذا كان يعمل لنفس السؤال
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        if (recordingId === id) {
+          mediaRecorder.stop();
+          return;
+        } else {
+          alert('يرجى إيقاف التسجيل الحالي أولاً.');
+          return;
+        }
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        recordingId = id;
+
+        // اختيار صيغة خفيفة لتقليل الحجم
+        const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 24000 }
+          : undefined;
+
+        mediaRecorder = new MediaRecorder(stream, options);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const base64Audio = reader.result;
+            const data = getData();
+            const item = data.find(q => q.id === id);
+            if (item) {
+              item.audioAnswer = base64Audio;
+              if (setData(data)) {
+                render();
+              }
+            }
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach(t => t.stop());
+          recordingId = null;
+        };
+
+        mediaRecorder.start();
+        btn.textContent = '⏹ إيقاف التسجيل';
+        btn.classList.add('recording');
+        status.textContent = 'جاري التسجيل...';
+      } catch (err) {
+        alert('تعذّر الوصول إلى الميكروفون. تأكد من منح الإذن للمتصفح.');
+      }
+    }
+
+    function removeAudio(id) {
+      if (!confirm('هل تريد حذف التسجيل الصوتي لهذا السؤال؟')) return;
+      const data = getData();
+      const item = data.find(q => q.id === id);
+      if (item) {
+        item.audioAnswer = '';
+        setData(data);
+        render();
+      }
+    }
+
+    function saveAnswer(id) {
+      const textarea = document.getElementById(`ans-${id}`);
+      const answerText = textarea.value.trim();
+      const data = getData();
+      const item = data.find(q => q.id === id);
+
+      if (item) {
+        item.answer = answerText;
+        if (setData(data)) {
+          alert('تم حفظ الجواب وسيظهر في صفحة السائل!');
+          render();
+        }
+      }
+    }
+
+    function deleteQuestion(id) {
+      if (!confirm('هل أنت متأكد من حذف هذا السؤال؟')) return;
+      const data = getData().filter(q => q.id !== id);
+      setData(data);
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('questionsList');
+      const data = getData();
+
+      if (data.length === 0) {
+        list.innerHTML = '<div class="empty">لا توجد أسئلة واردة حالياً.</div>';
+        return;
+      }
+
+      list.innerHTML = data.map(item => `
+        <article class="qa-card">
+          <div class="meta">${escapeHtml(item.createdAt || '')}</div>
+          <div class="q-title">${escapeHtml(item.question)}</div>
+          <textarea id="ans-${item.id}" placeholder="اكتب الجواب هنا (أو اكتفِ بالتسجيل الصوتي)...">${escapeHtml(item.answer || '')}</textarea>
+
+          <div class="audio-box">
+            <div class="audio-controls">
+              <button type="button" id="rec-btn-${item.id}" class="btn-record" onclick="toggleRecord(${item.id})">🎤 تسجيل جواب صوتي</button>
+              <span id="rec-status-${item.id}" style="font-size:0.95em;color:#555;"></span>
+              ${item.audioAnswer ? `<button type="button" class="btn-clear-audio" onclick="removeAudio(${item.id})">حذف الصوت</button>` : ''}
+            </div>
+            ${item.audioAnswer ? `<audio controls src="${item.audioAnswer}"></audio>` : ''}
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn-main" onclick="saveAnswer(${item.id})">حفظ الجواب</button>
+            <button type="button" class="btn-delete" onclick="deleteQuestion(${item.id})">حذف السؤال</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.addEventListener('storage', render);
+    render();
+  </script>
+</body>
+</html>
